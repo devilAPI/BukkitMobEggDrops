@@ -25,7 +25,6 @@
 
 package com.meronat.mobeggdrops;
 
-import java.util.Locale;
 import java.util.concurrent.ThreadLocalRandom;
 
 import org.bukkit.Material;
