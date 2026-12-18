@@ -21,10 +21,26 @@
 
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <maven.compiler.release>17</maven.compiler.release>
+        <!--
+            Default to Java 8 for maximum server compatibility (1.13+).
+            The CI matrix overrides these per target version.
+            Use source/target (not release) so builds work on JDK 8 too.
+        -->
+        <maven.compiler.source>8</maven.compiler.source>
+        <maven.compiler.target>8</maven.compiler.target>
+        <!-- Spigot/Bukkit API to compile against. Overridden by CI matrix. -->
+        <paper.api.version>1.13.2-R0.1-SNAPSHOT</paper.api.version>
+        <!-- Value written into plugin.yml api-version (1.13+). -->
+        <mc.api.version>1.13</mc.api.version>
+        <!-- Suffix appended to the built jar name to identify the target. -->
+        <jar.suffix>mc${mc.api.version}</jar.suffix>
     </properties>
 
     <repositories>
+        <repository>
+            <id>spigot-repo</id>
+            <url>https://hub.spigotmc.org/nexus/content/repositories/snapshots/</url>
+        </repository>
         <repository>
             <id>papermc-repo</id>
             <url>https://repo.papermc.io/repository/maven-public/</url>
@@ -32,15 +48,22 @@
     </repositories>
 
     <dependencies>
+        <!--
+            Compile against the Spigot/Bukkit API (not Paper-specific) so the same
+            codebase builds against any 1.13+ version. The CI matrix overrides
+            paper.api.version to produce a jar per Minecraft version.
+        -->
         <dependency>
-            <groupId>io.papermc.paper</groupId>
-            <artifactId>paper-api</artifactId>
-            <version>1.21.4-R0.1-SNAPSHOT</version>
+            <groupId>org.spigotmc</groupId>
+            <artifactId>spigot-api</artifactId>
+            <version>${paper.api.version}</version>
             <scope>provided</scope>
         </dependency>
     </dependencies>
 
     <build>
+        <!-- Include the target MC version in the jar name (e.g. mobeggdrops-2.0.0-mc1.20.jar) -->
+        <finalName>${project.artifactId}-${project.version}-${jar.suffix}</finalName>
         <resources>
             <resource>
                 <directory>src/main/resources</directory>
@@ -53,7 +76,8 @@
                 <artifactId>maven-compiler-plugin</artifactId>
                 <version>3.13.0</version>
                 <configuration>
-                    <release>${maven.compiler.release}</release>
+                    <source>${maven.compiler.source}</source>
+                    <target>${maven.compiler.target}</target>
                 </configuration>
             </plugin>
             <plugin>

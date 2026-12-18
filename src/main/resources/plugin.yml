@@ -1,7 +1,7 @@
 name: MobEggDrops
 version: '${project.version}'
 main: com.meronat.mobeggdrops.MobEggDrops
-api-version: '1.21'
+api-version: '${mc.api.version}'
 prefix: MED
 authors: [Meronat]
 description: Allows mobs to drop their respective spawn egg with a configurable percent chance.
