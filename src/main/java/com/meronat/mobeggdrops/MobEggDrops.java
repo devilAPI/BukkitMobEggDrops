@@ -66,28 +66,33 @@ public final class MobEggDrops extends JavaPlugin {
         FileConfiguration config = this.getConfig();
 
         config.addDefault("check-permission", false);
+        // Default chance used for newly discovered mobs (including mobs added in future MC versions).
+        config.addDefault("default-chance", 1.0);
+
+        double defaultChance = config.getDouble("default-chance", 1.0);
 
         // Default chances for all currently known living spawn-egg-able entity types.
-        // This keeps the plugin usable on modern versions without hardcoding a stale list.
+        // This is discovered from the running server at startup, so new mobs added by
+        // Minecraft updates are picked up automatically without a plugin update.
         for (EntityType type : EntityType.values()) {
-            if (type.isAlive() && type.isSpawnable() && type.getEntityClass() != null) {
-                if (type.name().endsWith("_SPAWN_EGG")) {
-                    // Should not happen, but guard anyway.
-                    continue;
-                }
-                // Skip non-mob/player/misc types that have no spawn egg material equivalent
-                // by only adding ones that follow the common naming pattern; unknowns are harmless
-                // but we avoid obvious non-mobs.
-                if (hasSpawnEgg(type)) {
-                    config.addDefault(type.name(), 1.0);
-                }
+            if (type == null || type.name() == null) {
+                continue;
+            }
+            if (!type.isAlive() || !isSpawnableType(type)) {
+                continue;
+            }
+            if (type.name().endsWith("_SPAWN_EGG")) {
+                continue;
+            }
+            if (hasSpawnEgg(type)) {
+                config.addDefault(type.name(), defaultChance);
             }
         }
 
         // Legacy keys for backward compatibility with older configs.
-        config.addDefault("MUSHROOM_COW", 1.0);
-        config.addDefault("PIG_ZOMBIE", 1.0);
-        config.addDefault("SNOWMAN", 1.0);
+        config.addDefault("MUSHROOM_COW", defaultChance);
+        config.addDefault("PIG_ZOMBIE", defaultChance);
+        config.addDefault("SNOWMAN", defaultChance);
 
         config.options().copyDefaults(true);
         this.saveConfig();
@@ -98,7 +103,7 @@ public final class MobEggDrops extends JavaPlugin {
         FileConfiguration config = this.getConfig();
 
         for (String key : config.getKeys(false)) {
-            if ("check-permission".equalsIgnoreCase(key)) {
+            if ("check-permission".equalsIgnoreCase(key) || "default-chance".equalsIgnoreCase(key)) {
                 continue;
             }
             this.keyLookup.put(normalize(key), key);
@@ -131,7 +136,9 @@ public final class MobEggDrops extends JavaPlugin {
 
     /**
      * Resolves the config key for the given entity type, supporting legacy names.
-     * Returns null if no configured chance exists for this type.
+     * If the type has a spawn egg but no explicit config entry (e.g. a mob added by a
+     * newer Minecraft version), it falls back to "default-chance" so drops still work
+     * without a plugin update.
      */
     String resolveConfigKey(EntityType type) {
         String key = this.keyLookup.get(normalize(type.name()));
@@ -144,7 +151,15 @@ public final class MobEggDrops extends JavaPlugin {
         if (legacy != null) {
             key = this.keyLookup.get(normalize(legacy));
         }
-        return key;
+        if (key != null) {
+            return key;
+        }
+
+        // Unknown/new mob: fall back to the global default chance when it has a spawn egg.
+        if (type.isAlive() && isSpawnableType(type) && hasSpawnEgg(type)) {
+            return "default-chance";
+        }
+        return null;
     }
 
     boolean properEntity(String entity) {
@@ -152,7 +167,7 @@ public final class MobEggDrops extends JavaPlugin {
     }
 
     double getChance(String entityKey) {
-        return this.getConfig().getDouble(entityKey);
+        return this.getConfig().getDouble(entityKey, this.getConfig().getDouble("default-chance", 1.0));
     }
 
     Map<String, String> getKeyLookup() {
@@ -165,6 +180,21 @@ public final class MobEggDrops extends JavaPlugin {
         if ("ZOMBIFIED_PIGLIN".equals(n)) return "PIG_ZOMBIE";
         if ("SNOW_GOLEM".equals(n)) return "SNOWMAN";
         return null;
+    }
+
+    /**
+     * Compatibility wrapper: EntityType#isSpawnable() does not exist on very old APIs.
+     * On modern APIs it exists; on older ones we fall back to "has a spawn egg material".
+     */
+    private static boolean isSpawnableType(EntityType type) {
+        try {
+            java.lang.reflect.Method m = EntityType.class.getMethod("isSpawnable");
+            Object r = m.invoke(type);
+            return (r instanceof Boolean) ? ((Boolean) r).booleanValue() : true;
+        } catch (Throwable ignored) {
+            // Older API without isSpawnable(): treat as spawnable and rely on hasSpawnEgg().
+            return true;
+        }
     }
 
     static boolean hasSpawnEgg(EntityType type) {

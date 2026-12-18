@@ -51,11 +51,17 @@ public class ChancesCommand implements CommandExecutor {
 
             List<String> lines = new ArrayList<String>();
             for (EntityType type : EntityType.values()) {
+                if (type == null || type.name() == null) {
+                    continue;
+                }
                 String key = this.plugin.resolveConfigKey(type);
                 if (key != null && MobEggDrops.hasSpawnEgg(type)) {
                     lines.add(ChatColor.GRAY + type.name() + ": " + ChatColor.GREEN + this.plugin.getChance(key) + "%");
                 }
             }
+
+            double defaultChance = this.plugin.getConfig().getDouble("default-chance", 1.0);
+            lines.add(ChatColor.DARK_GRAY + "default-chance (future/new mobs): " + ChatColor.GREEN + defaultChance + "%");
 
             Collections.sort(lines);
             for (String line : lines) {
