@@ -25,6 +25,10 @@
 
 package com.meronat.mobeggdrops;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.command.Command;
@@ -34,7 +38,7 @@ import org.bukkit.entity.EntityType;
 
 public class ChancesCommand implements CommandExecutor {
 
-    private MobEggDrops plugin;
+    private final MobEggDrops plugin;
 
     ChancesCommand(MobEggDrops plugin) {
         this.plugin = plugin;
@@ -42,20 +46,21 @@ public class ChancesCommand implements CommandExecutor {
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
-        Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
-
+        Bukkit.getScheduler().runTaskAsynchronously(this.plugin, () -> {
             sender.sendMessage(ChatColor.DARK_GREEN + "Chances of mobs dropping their egg equivalent:");
 
+            List<String> lines = new ArrayList<String>();
             for (EntityType type : EntityType.values()) {
-
-                if (this.plugin.properEntity(type.toString())) {
-
-                    sender.sendMessage(ChatColor.GRAY + type.toString() + ": " + ChatColor.GREEN + this.plugin.getChance(type.toString()) + "%");
-
+                String key = this.plugin.resolveConfigKey(type);
+                if (key != null && MobEggDrops.hasSpawnEgg(type)) {
+                    lines.add(ChatColor.GRAY + type.name() + ": " + ChatColor.GREEN + this.plugin.getChance(key) + "%");
                 }
-
             }
 
+            Collections.sort(lines);
+            for (String line : lines) {
+                sender.sendMessage(line);
+            }
         });
 
         return true;

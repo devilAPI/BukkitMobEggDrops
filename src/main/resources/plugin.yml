@@ -1,21 +1,22 @@
 name: MobEggDrops
-version: @version@
+version: '${project.version}'
 main: com.meronat.mobeggdrops.MobEggDrops
+api-version: '1.21'
 prefix: MED
 authors: [Meronat]
-description: Allows mobs to drop their respective mob egg with a configurable percent chance.
-website: http://meronat.com
+description: Allows mobs to drop their respective spawn egg with a configurable percent chance.
+website: https://github.com/parlough/BukkitMobEggDrops
 
 commands:
   med:
     description: Reloads the plugin's configuration.
     aliases: [medreload]
     permission: mobeggdrops.reload
-    usage: /med
+    usage: /<command>
   medchances:
     description: Views the chances of each mob dropping their egg.
     permission: mobeggdrops.chances
-    usage: /medchances
+    usage: /<command>
 
 permissions:
   mobeggdrops.*:

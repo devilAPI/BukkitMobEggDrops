@@ -32,7 +32,7 @@ import org.bukkit.command.CommandSender;
 
 public class ReloadCommand implements CommandExecutor {
 
-    private MobEggDrops plugin;
+    private final MobEggDrops plugin;
 
     ReloadCommand(MobEggDrops plugin) {
         this.plugin = plugin;
@@ -40,11 +40,10 @@ public class ReloadCommand implements CommandExecutor {
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
-        this.plugin.reloadConfig();
+        this.plugin.reloadPluginConfig();
         this.plugin.saveConfig();
 
         sender.sendMessage(ChatColor.DARK_GREEN + "MobEggDrops " + ChatColor.GRAY + "has been successfully reloaded.");
-
         return true;
     }
 

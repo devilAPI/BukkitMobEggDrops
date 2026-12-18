@@ -25,6 +25,7 @@
 
 package com.meronat.mobeggdrops;
 
+import java.util.Locale;
 import java.util.concurrent.ThreadLocalRandom;
 
 import org.bukkit.Material;
@@ -33,12 +34,10 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.meta.ItemMeta;
-import org.bukkit.inventory.meta.SpawnEggMeta;
 
 public final class EntityDeathListener implements Listener {
 
-    private MobEggDrops plugin;
+    private final MobEggDrops plugin;
 
     EntityDeathListener(MobEggDrops plugin) {
         this.plugin = plugin;
@@ -46,43 +45,57 @@ public final class EntityDeathListener implements Listener {
 
     @EventHandler
     public void onEntityDeath(EntityDeathEvent event) {
-        if (plugin.getConfig().getBoolean("check-permission")) {
+        if (this.plugin.getConfig().getBoolean("check-permission")) {
             if (event.getEntity().getKiller() == null || !event.getEntity().getKiller().hasPermission("mobeggdrops.drops")) {
                 return;
             }
         }
 
         EntityType type = event.getEntityType();
+        String key = this.plugin.resolveConfigKey(type);
 
-        if (!this.plugin.properEntity(type.toString())) {
+        if (key == null) {
             return;
         }
 
-        double chance = this.plugin.getChance(type.toString());
+        double chance = this.plugin.getChance(key);
 
         if (chance <= 0) {
             return;
         }
 
-        if (chance < ThreadLocalRandom.current().nextDouble(0.0, 100.1)) {
+        if (chance < ThreadLocalRandom.current().nextDouble(0.0, 100.0)) {
             return;
         }
 
-        ItemStack egg = new ItemStack(Material.MONSTER_EGG);
-
-        ItemMeta meta = egg.getItemMeta();
-
-        if (!(meta instanceof SpawnEggMeta)) {
+        Material eggMaterial = resolveSpawnEggMaterial(type);
+        if (eggMaterial == null) {
             return;
         }
 
-        ((SpawnEggMeta) meta).setSpawnedType(type);
-
-        egg.setItemMeta(meta);
-
-        egg.setAmount(1);
-
+        ItemStack egg = new ItemStack(eggMaterial, 1);
         event.getDrops().add(egg);
+    }
+
+    private Material resolveSpawnEggMaterial(EntityType type) {
+        // Direct match for modern names (e.g. ZOMBIE -> ZOMBIE_SPAWN_EGG)
+        Material material = Material.matchMaterial(type.name() + "_SPAWN_EGG");
+        if (material != null) {
+            return material;
+        }
+
+        // Handle common legacy/entity naming differences.
+        String name = type.name().toUpperCase(Locale.ROOT);
+        switch (name) {
+            case "MUSHROOM_COW":
+                return Material.matchMaterial("MOOSHROOM_SPAWN_EGG");
+            case "PIG_ZOMBIE":
+                return Material.matchMaterial("ZOMBIFIED_PIGLIN_SPAWN_EGG");
+            case "SNOWMAN":
+                return Material.matchMaterial("SNOW_GOLEM_SPAWN_EGG");
+            default:
+                return null;
+        }
     }
 
 }
